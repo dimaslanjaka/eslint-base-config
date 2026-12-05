@@ -53,7 +53,7 @@ function execAsync(command, args, options = {}) {
     const child = spawn(command, args, {
       stdio: 'inherit',
       shell: isWin,
-      cwd: __dirname,
+      cwd: process.cwd(),
       ...options
     });
     child.on('error', reject);
@@ -69,7 +69,7 @@ function execAsync(command, args, options = {}) {
 
 async function setup() {
   log('🧹 Cleaning dist/...');
-  await execAsync('npx', ['-y', 'rimraf', 'dist']);
+  await execAsync('yarn', ['clean']);
 
   log('📦 Building package...');
   await execAsync('yarn', ['build']);

@@ -5,14 +5,18 @@ const { getChecksum } = require('sbg-utility');
 
 const isWin = process.platform === 'win32';
 
-const fixturesDir = path.join(__dirname, 'fixtures');
 const ESLINT_PACKAGE = '@dimaslanjaka/eslint-base-config';
 const PROJECT_ROOT = path.join(__dirname, '..');
+const TEST_PROJECT_ROOT = path.join(PROJECT_ROOT, 'tmp', 'test-project');
+const fixturesDir = path.join(TEST_PROJECT_ROOT, 'fixtures');
+
+// Ensure the test project root directory exists
+fs.ensureDirSync(TEST_PROJECT_ROOT);
 
 const PATHS = {
   tgz: path.join(__dirname, '..', 'release', 'dimaslanjaka-eslint-base-config.tgz'),
-  checksum: path.join(__dirname, 'node_modules', '.tgz-checksum'),
-  yarnLock: path.join(__dirname, 'yarn.lock')
+  checksum: path.join(TEST_PROJECT_ROOT, 'node_modules', '.tgz-checksum'),
+  yarnLock: path.join(TEST_PROJECT_ROOT, 'yarn.lock')
 };
 
 /**
@@ -29,7 +33,7 @@ function run(command, argsOrOptions = [], options = {}) {
   const result = spawnSync(command, args, {
     stdio: 'inherit',
     shell: isWin,
-    cwd: __dirname,
+    cwd: process.cwd(),
     ...spawnOpts
   });
 
@@ -54,7 +58,7 @@ function writeFile(file, content) {
  * @param {'mjs' | 'cjs'} type
  */
 function generateConfig(type) {
-  const file = path.join(__dirname, `eslint.config.${type}`);
+  const file = path.join(TEST_PROJECT_ROOT, `eslint.config.${type}`);
 
   const content =
     type === 'mjs'
@@ -95,18 +99,19 @@ function runEslint(file, argsOrOptions = [], options = {}) {
   const isArgsArray = Array.isArray(argsOrOptions);
   const args = isArgsArray ? argsOrOptions : [];
   const opts = isArgsArray ? options : argsOrOptions;
-  const eslintArgs = ['-y', 'eslint'];
+  const eslintArgs = ['eslint'];
   if (!args.includes('--config')) {
-    const configPath = [path.join(__dirname, 'eslint.config.cjs'), path.join(__dirname, 'eslint.config.mjs')].find(
-      fs.existsSync
-    );
+    const configPath = [
+      path.join(TEST_PROJECT_ROOT, 'eslint.config.cjs'),
+      path.join(TEST_PROJECT_ROOT, 'eslint.config.mjs')
+    ].find(fs.existsSync);
     if (fs.existsSync(configPath)) {
       eslintArgs.push('--config', configPath);
     }
   }
   eslintArgs.push(...args, file);
 
-  return run('npx', eslintArgs, { ...opts, throws: false });
+  return run('npm', ['exec', '--', ...eslintArgs], { ...opts, throws: false });
 }
 
 /**
@@ -117,7 +122,7 @@ function runEslint(file, argsOrOptions = [], options = {}) {
  */
 function writeUglyCodes(srcFilename = 'ugly', destExt = 'js') {
   const dest = path.join(fixturesDir, `${srcFilename}.${destExt.replace(/^\./, '')}`);
-  const uglySource = path.join(__dirname, 'fixtures', `${srcFilename}.txt`);
+  const uglySource = path.join(TEST_PROJECT_ROOT, 'fixtures', `${srcFilename}.txt`);
 
   writeFile(dest, fs.readFileSync(uglySource, 'utf8'));
 
@@ -125,10 +130,19 @@ function writeUglyCodes(srcFilename = 'ugly', destExt = 'js') {
 }
 
 /**
- * @param {boolean} [cache=true]
- * @param {boolean} [debug=false]
+ * Install the packed tarball into the test workspace if needed.
+ *
+ * Checks for an existing TGZ file, compares checksums against a cached value,
+ * and runs a package manager (npm or yarn) with the local tarball path when a
+ * fresh install is required. Skips installation when the dependency tree is
+ * already up to date.
+ *
+ * @param {boolean} [cache=true] - When true, skips installation if checksums match.
+ * @param {boolean} [debug=false] - When true, logs debug information to stdout.
+ * @param {'npm' | 'yarn'} [packageManager='yarn'] - Package manager to use for install.
+ * @returns {Promise<boolean>} `true` if installation ran, `false` if skipped due to cache.
  */
-async function setup(cache = true, debug = false) {
+async function setup(cache = true, debug = false, packageManager = 'yarn') {
   const log = (...args) => debug && console.log(...args);
 
   log('setup: Starting setup');
@@ -141,7 +155,7 @@ async function setup(cache = true, debug = false) {
   let currentChecksum = '';
 
   if (cache) {
-    const nodeModulesPath = path.join(__dirname, 'node_modules');
+    const nodeModulesPath = path.join(TEST_PROJECT_ROOT, 'node_modules');
 
     const [hasYarnLock, hasNodeModules] = await Promise.all([
       fs.pathExists(PATHS.yarnLock),
@@ -173,11 +187,56 @@ async function setup(cache = true, debug = false) {
     }
   }
 
+  // ensure package.json exists for yarn add
+  const packageJsonPath = path.join(TEST_PROJECT_ROOT, 'package.json');
+  if (!(await fs.pathExists(packageJsonPath))) {
+    await fs.writeJson(
+      packageJsonPath,
+      {
+        private: true,
+        name: 'test-project',
+        version: '1.0.0',
+        devDependencies: {
+          [ESLINT_PACKAGE]: `file:${PATHS.tgz}`
+        }
+      },
+      { spaces: 2 }
+    );
+  }
+
+  // ensure yarn.lock exists for yarn add (npm does not use yarn.lock)
+  if (packageManager === 'yarn') {
+    const yarnLockPath = path.join(TEST_PROJECT_ROOT, 'yarn.lock');
+    if (!(await fs.pathExists(yarnLockPath))) {
+      await fs.writeFile(yarnLockPath, '');
+    }
+  }
+
+  // ensure package-lock.json exists for npm install
+  if (packageManager === 'npm') {
+    const packageLockPath = path.join(TEST_PROJECT_ROOT, 'package-lock.json');
+    if (!(await fs.pathExists(packageLockPath))) {
+      await fs.writeFile(packageLockPath, '');
+    }
+  }
+
   log(cache ? 'Installing package...' : 'Cache disabled, forcing yarn install...');
 
-  run('yarn', ['set', 'version', '4.13.0']);
-
-  run('yarn', ['add', `${ESLINT_PACKAGE}@file:${path.relative(__dirname, PATHS.tgz)}`]);
+  if (packageManager === 'yarn') {
+    run('yarn', ['add', `${ESLINT_PACKAGE}@file:${PATHS.tgz}`], {
+      cwd: TEST_PROJECT_ROOT,
+      stdio: 'inherit',
+      shell: isWin,
+      throws: true
+    });
+  } else {
+    run('npm', ['install', `${ESLINT_PACKAGE}@file:${PATHS.tgz}`], {
+      cwd: TEST_PROJECT_ROOT,
+      stdio: 'inherit',
+      shell: isWin,
+      throws: true
+    });
+  }
 
   // always update checksum after installation to ensure it reflects the current state
   await fs.writeFile(PATHS.checksum, currentChecksum);
@@ -216,5 +275,6 @@ module.exports = {
   writeUglyCodes,
   setup,
   buildPackage,
-  run
+  run,
+  TEST_PROJECT_ROOT
 };
