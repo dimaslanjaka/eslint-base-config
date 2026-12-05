@@ -111,7 +111,7 @@ function runEslint(file, argsOrOptions = [], options = {}) {
   }
   eslintArgs.push(...args, file);
 
-  return run('node', ['node_modules/eslint/bin/eslint.js', ...eslintArgs], { ...opts, throws: false });
+  return run('npm', ['exec', '--', 'eslint', ...eslintArgs], { ...opts, throws: false });
 }
 
 /**
@@ -122,7 +122,7 @@ function runEslint(file, argsOrOptions = [], options = {}) {
  */
 function writeUglyCodes(srcFilename = 'ugly', destExt = 'js') {
   const dest = path.join(fixturesDir, `${srcFilename}.${destExt.replace(/^\./, '')}`);
-  const uglySource = path.join(TEST_PROJECT_ROOT, 'fixtures', `${srcFilename}.txt`);
+  const uglySource = path.join(PROJECT_ROOT, 'test', 'fixtures', `${srcFilename}.txt`);
 
   writeFile(dest, fs.readFileSync(uglySource, 'utf8'));
 
