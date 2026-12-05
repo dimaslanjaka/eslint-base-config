@@ -68,7 +68,11 @@ async function setupVSCodeConfiguration(projectRoot = process.cwd()) {
 
     console.log(`Copied .vscode/settings.json to the ${projectRoot} project.`);
 
-    execSync(`npx -y prettier -w "${projectSettingsPath}"`, { stdio: 'inherit' });
+    try {
+      execSync(`npx -y prettier -w "${projectSettingsPath}"`, { stdio: 'inherit' });
+    } catch (err) {
+      console.error('Failed to format .vscode/settings.json with prettier:', err);
+    }
 
     return;
   }
@@ -108,7 +112,11 @@ async function setupVSCodeConfiguration(projectRoot = process.cwd()) {
 
   fs.writeFileSync(projectSettingsPath, JSON.stringify(mergedSettings, null, 2));
 
-  execSync(`npx -y prettier -w "${projectSettingsPath}"`, { stdio: 'inherit' });
+  try {
+    execSync(`npx -y prettier -w "${projectSettingsPath}"`, { stdio: 'inherit' });
+  } catch (err) {
+    console.error('Failed to format .vscode/settings.json with prettier:', err);
+  }
 
   console.log(`Merged .vscode/settings.json with selective deepmerge in the ${projectRoot} project.`);
 }
