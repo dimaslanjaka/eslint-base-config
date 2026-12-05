@@ -88,8 +88,8 @@ const config = {
   // detectOpenHandles: true,
 
   clearMocks: true,
-  collectCoverage: true,
-  coverageDirectory: 'coverage',
+  // collectCoverage: false,
+  coverageDirectory: 'tmp/coverage',
   coverageProvider: 'v8',
   globalSetup: '<rootDir>/jest.setup.js'
 };
