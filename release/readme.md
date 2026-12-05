@@ -8,9 +8,9 @@
 | latest | https://github.com/dimaslanjaka/eslint-base-config/raw/master/release/dimaslanjaka-eslint-base-config-1.0.1.tgz |
 | latest | https://github.com/dimaslanjaka/eslint-base-config/raw/27cdc64/release/dimaslanjaka-eslint-base-config-1.0.2.tgz |
 | latest | https://github.com/dimaslanjaka/eslint-base-config/raw/master/release/dimaslanjaka-eslint-base-config-1.0.2.tgz |
-| latest | https://github.com/dimaslanjaka/eslint-base-config/raw/814e8e0/release/dimaslanjaka-eslint-base-config-1.0.3.tgz |
+| latest | https://github.com/dimaslanjaka/eslint-base-config/raw/18aaa49/release/dimaslanjaka-eslint-base-config-1.0.3.tgz |
 | latest | https://github.com/dimaslanjaka/eslint-base-config/raw/master/release/dimaslanjaka-eslint-base-config-1.0.3.tgz |
-| latest | https://github.com/dimaslanjaka/eslint-base-config/raw/814e8e0/release/dimaslanjaka-eslint-base-config.tgz |
+| latest | https://github.com/dimaslanjaka/eslint-base-config/raw/18aaa49/release/dimaslanjaka-eslint-base-config.tgz |
 | latest | https://github.com/dimaslanjaka/eslint-base-config/raw/master/release/dimaslanjaka-eslint-base-config.tgz |
 
 use this tarball with `resolutions`:
