@@ -4,7 +4,8 @@ process.env.ESLINT_USE_FLAT_CONFIG = 'true';
 
 // Files to ignore across all lint-staged tasks
 const shouldIgnore = (file) => {
-  return /\.min\.(js|css)$/.test(file) || /(^|\/)\.yarn\//.test(file);
+  file = path.toUnix(file);
+  return /\.min\.(js|css)$/.test(file) || /(^|\/)\.yarn\//.test(file) || /(^|\/)fixtures\//.test(file);
 };
 
 export default {
