@@ -94,10 +94,18 @@ module.exports.default = module.exports;
 `
   );
 
-  cp.spawnSync('npx', ['-y', 'eslint', '--fix', OUTPUT_FILE], { stdio: 'inherit' });
+  cp.spawnSync('npm', ['exec', 'eslint', '--', '--fix', OUTPUT_FILE], {
+    stdio: 'inherit',
+    cwd: process.cwd(),
+    shell: process.platform === 'win32'
+  });
 
   if (isGitHook()) {
-    cp.spawnSync('git', ['add', OUTPUT_FILE], { stdio: 'inherit' });
+    cp.spawnSync('git', ['add', OUTPUT_FILE], {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      shell: process.platform === 'win32'
+    });
   }
 
   console.log('[checksum] written:', OUTPUT_FILE);
