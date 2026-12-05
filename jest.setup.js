@@ -69,7 +69,7 @@ function execAsync(command, args, options = {}) {
 
 async function setup() {
   log('🧹 Cleaning dist/...');
-  await execAsync('yarn', ['clean']);
+  await execAsync('node', ['node_modules/rimraf/dist/esm/bin.mjs', 'dist']);
 
   log('📦 Building package...');
   await execAsync('yarn', ['build']);

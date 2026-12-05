@@ -111,7 +111,7 @@ function runEslint(file, argsOrOptions = [], options = {}) {
   }
   eslintArgs.push(...args, file);
 
-  return run('npm', ['exec', '--', ...eslintArgs], { ...opts, throws: false });
+  return run('node', ['node_modules/eslint/bin/eslint.js', ...eslintArgs], { ...opts, throws: false });
 }
 
 /**
