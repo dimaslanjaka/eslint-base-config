@@ -1,6 +1,6 @@
 const fs = require('fs-extra');
 const path = require('upath');
-const { execSync } = require('child_process');
+const { spawnSync } = require('child_process');
 const createDeduplicatingArrayMerger = require('./createDeduplicatingArrayMerger.cjs');
 
 async function importRuntimeDependencies() {
@@ -69,9 +69,13 @@ async function setupVSCodeConfiguration(projectRoot = process.cwd()) {
     console.log(`Copied .vscode/settings.json to the ${projectRoot} project.`);
 
     try {
-      execSync(`npx -y prettier -w "${projectSettingsPath}"`, { stdio: 'inherit' });
-    } catch (err) {
-      console.error('Failed to format .vscode/settings.json with prettier:', err);
+      spawnSync('npm', ['exec', 'prettier', '--', '-w', projectSettingsPath], {
+        stdio: 'inherit',
+        cwd: process.cwd(),
+        shell: process.platform === 'win32'
+      });
+    } catch {
+      // suppress errors from prettier formatting, as it may not be installed in the project
     }
 
     return;
@@ -113,9 +117,13 @@ async function setupVSCodeConfiguration(projectRoot = process.cwd()) {
   fs.writeFileSync(projectSettingsPath, JSON.stringify(mergedSettings, null, 2));
 
   try {
-    execSync(`npx -y prettier -w "${projectSettingsPath}"`, { stdio: 'inherit' });
-  } catch (err) {
-    console.error('Failed to format .vscode/settings.json with prettier:', err);
+    spawnSync('npm', ['exec', 'prettier', '--', '-w', projectSettingsPath], {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      shell: process.platform === 'win32'
+    });
+  } catch {
+    // suppress errors from prettier formatting, as it may not be installed in the project
   }
 
   console.log(`Merged .vscode/settings.json with selective deepmerge in the ${projectRoot} project.`);
