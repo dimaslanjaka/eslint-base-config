@@ -51,5 +51,5 @@ function printTgzTree(filePath) {
 }
 
 // usage
-spawnSync('yarn', ['pack'], { stdio: 'inherit', cwd: __dirname, shell: true });
+spawnSync('yarn', ['pack'], { stdio: 'inherit', cwd: process.cwd(), shell: process.platform === 'win32' });
 printTgzTree(path.resolve(__dirname, 'package.tgz'));
