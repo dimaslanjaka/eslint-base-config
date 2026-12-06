@@ -12,7 +12,7 @@ else
 fi
 
 # Regenerate workflow/action YAML files from source fixtures and stage for commit
-generate-test-ci
+generate-test-ci --ignore "tmp" --ignore "node_modules" --ignore ".git"
 if [ -n "$GITHUB_ACTIONS" ] || [ -n "$CI" ]; then
   echo "CI environment detected — skipping git add of generated action"
 else
