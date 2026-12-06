@@ -26,6 +26,7 @@ coverage/
 *.tsbuildinfo
 postinstall.*
 !src/postinstall.*
+.eslintcache
 
 # =========================
 # Logs / temp
@@ -34,6 +35,11 @@ postinstall.*
 tmp/
 .nyc*/
 config_*/
+*.bak*
+*.tmp*
+*test*.log
+test-*.txt
+test/test-project/
 
 # =========================
 # Docs
