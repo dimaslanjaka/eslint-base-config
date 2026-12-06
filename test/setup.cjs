@@ -7,11 +7,12 @@ const isWin = process.platform === 'win32';
 
 const ESLINT_PACKAGE = '@dimaslanjaka/eslint-base-config';
 const PROJECT_ROOT = path.join(__dirname, '..');
-const TEST_PROJECT_ROOT = path.join(PROJECT_ROOT, 'tmp', 'test-project');
+const TEST_PROJECT_ROOT = path.join(PROJECT_ROOT, 'test', 'test-project');
 const fixturesDir = path.join(TEST_PROJECT_ROOT, 'fixtures');
 
 // Ensure the test project root directory exists
 fs.ensureDirSync(TEST_PROJECT_ROOT);
+fs.ensureDirSync(fixturesDir);
 
 const PATHS = {
   tgz: path.join(__dirname, '..', 'release', 'dimaslanjaka-eslint-base-config.tgz'),
@@ -90,6 +91,19 @@ const generateEsmConfig = () => generateConfig('mjs');
 const generateCjsConfig = () => generateConfig('cjs');
 
 /**
+ * Remove a generated ESLint config file produced by generateConfig.
+ * @param {'mjs' | 'cjs' | 'js'} fileType - The config type/extension to clean up.
+ * @returns {string} The path that was removed (or would have been removed).
+ */
+function cleanGeneratedConfig(fileType) {
+  const file = path.join(TEST_PROJECT_ROOT, `eslint.config.${fileType}`);
+  if (fs.existsSync(file)) {
+    fs.unlinkSync(file);
+  }
+  return file;
+}
+
+/**
  * Run ESLint on file
  * @param {string} file
  * @param {string[]|import('node:child_process').SpawnSyncOptions} [argsOrOptions=[]]
@@ -99,19 +113,20 @@ function runEslint(file, argsOrOptions = [], options = {}) {
   const isArgsArray = Array.isArray(argsOrOptions);
   const args = isArgsArray ? argsOrOptions : [];
   const opts = isArgsArray ? options : argsOrOptions;
-  const eslintArgs = ['eslint'];
+  const eslintArgs = [];
   if (!args.includes('--config')) {
     const configPath = [
       path.join(TEST_PROJECT_ROOT, 'eslint.config.cjs'),
-      path.join(TEST_PROJECT_ROOT, 'eslint.config.mjs')
+      path.join(TEST_PROJECT_ROOT, 'eslint.config.mjs'),
+      path.join(TEST_PROJECT_ROOT, 'eslint.config.js')
     ].find(fs.existsSync);
-    if (fs.existsSync(configPath)) {
+    if (configPath && fs.existsSync(configPath)) {
       eslintArgs.push('--config', configPath);
     }
   }
   eslintArgs.push(...args, file);
 
-  return run('npm', ['exec', '--', 'eslint', ...eslintArgs], { ...opts, throws: false });
+  return run('eslint', [...eslintArgs], { ...opts, throws: false });
 }
 
 /**
@@ -271,6 +286,7 @@ module.exports = {
   fixturesDir,
   generateEsmConfig,
   generateCjsConfig,
+  cleanGeneratedConfig,
   runEslint,
   writeUglyCodes,
   setup,

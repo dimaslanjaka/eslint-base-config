@@ -3,7 +3,7 @@ const path = require('upath');
 const fs = require('fs-extra');
 
 function generateDebugJs() {
-  const debugJsPath = path.join(__dirname, 'debug-resolve.js');
+  const debugJsPath = path.join(setupModule.TEST_PROJECT_ROOT, 'debug-resolve.js');
   const jsContent = `
 console.log('resolving @dimaslanjaka/eslint-base-config location:');
 try {
@@ -21,7 +21,7 @@ console.log('Base ESLint Config:', baseConfig);
 
 async function main() {
   setupModule.buildPackage();
-  await setupModule.setup();
+  await setupModule.setup(true, false);
   const eslintConfigPath = setupModule.generateCjsConfig();
   console.log(`Generated ESLint config at: ${eslintConfigPath}`);
   const uglyJsPath = setupModule.writeUglyCodes();
