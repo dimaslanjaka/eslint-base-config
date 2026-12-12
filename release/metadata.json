@@ -10,12 +10,12 @@
   },
   "/release/dimaslanjaka-eslint-base-config.tgz": {
     "integrity": {
-      "sha1": "8293de219d7975caabaee9757b5f385f129880a9",
-      "sha256": "pdr9ol+heEgh7TYeqsSGJlyVIlxbExAxJ2bsYd5NElw=",
-      "md5": "e1627eaf4dfbb75f6032302f234ba202",
-      "sha512": "ttg1d/EJl5uZxsdQTPVWzxeMbtaD5rim6hwz6/wLo0J7iWINU/knRkk3Qnklx7uLne2AU7BD2/IdPAo4Dgwfvg=="
+      "sha1": "350dc2cad8bc83382d485cbc530480794db35ac3",
+      "sha256": "EOK1GbfiLoQZow2wm/3BiL2bw6DN7slUYtO6pwDPU7k=",
+      "md5": "aac9d6243cf8953d518480e129270b52",
+      "sha512": "7YtKALAdzAyQsLW9aUBduZlaPos8nSfdeg8nR2749RXLVy85ogk5O6kJ0Cu1B+uIvDdx0tsY8tWmeqGGUrr0Jg=="
     },
-    "size": "3473.18 KB"
+    "size": "29.92 KB"
   },
   "/release/dimaslanjaka-eslint-base-config-1.0.1.tgz": {
     "integrity": {
@@ -37,11 +37,11 @@
   },
   "/release/dimaslanjaka-eslint-base-config-1.0.3.tgz": {
     "integrity": {
-      "sha1": "8293de219d7975caabaee9757b5f385f129880a9",
-      "sha256": "pdr9ol+heEgh7TYeqsSGJlyVIlxbExAxJ2bsYd5NElw=",
-      "md5": "e1627eaf4dfbb75f6032302f234ba202",
-      "sha512": "ttg1d/EJl5uZxsdQTPVWzxeMbtaD5rim6hwz6/wLo0J7iWINU/knRkk3Qnklx7uLne2AU7BD2/IdPAo4Dgwfvg=="
+      "sha1": "350dc2cad8bc83382d485cbc530480794db35ac3",
+      "sha256": "EOK1GbfiLoQZow2wm/3BiL2bw6DN7slUYtO6pwDPU7k=",
+      "md5": "aac9d6243cf8953d518480e129270b52",
+      "sha512": "7YtKALAdzAyQsLW9aUBduZlaPos8nSfdeg8nR2749RXLVy85ogk5O6kJ0Cu1B+uIvDdx0tsY8tWmeqGGUrr0Jg=="
     },
-    "size": "3473.18 KB"
+    "size": "29.92 KB"
   }
 }
