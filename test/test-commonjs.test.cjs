@@ -11,12 +11,14 @@ describe('eslint base config integration', () => {
   let uglyJsPath;
 
   beforeAll(async () => {
+    fs.rmSync(setupModule.TEST_PROJECT_ROOT, { recursive: true, force: true });
     await setupModule.buildPackage(true);
-    await setupModule.setup(true, true);
+    await setupModule.setup({ cache: true, debug: true });
     eslintConfigPath = setupModule.generateCjsConfig();
   });
 
   afterAll(() => {
+    // Cleanup generated files
     fs.rmSync(eslintConfigPath, { force: true });
     fs.rmSync(uglyJsPath, { force: true });
     fs.rmSync(setupModule.TEST_PROJECT_ROOT, { recursive: true, force: true });

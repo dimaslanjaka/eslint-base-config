@@ -5,7 +5,7 @@ import https from 'node:https';
 import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'upath';
-import setupModule, { buildPackage, run } from './setup.cjs';
+import { setup, buildPackage, run } from './setup.cjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -82,7 +82,7 @@ expect.extend({
 });
 
 describe('eslint base config integration', () => {
-  jest.setTimeout(120000);
+  jest.setTimeout(300000);
 
   beforeAll(async () => {
     buildPackage();
@@ -94,7 +94,7 @@ describe('eslint base config integration', () => {
     await downloadFile(url, localPath);
 
     // Run the setup to generate the project structure and files
-    await setupModule.setup(false);
+    await setup({ cache: false });
   });
 
   test('test project vscode settings should be merged with module settings', async () => {

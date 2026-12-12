@@ -212,12 +212,13 @@ function writeUglyCodes(srcFilename = 'ugly', destExt = 'js') {
  * fresh install is required. Skips installation when the dependency tree is
  * already up to date.
  *
- * @param {boolean} [cache=true] - When true, skips installation if checksums match.
- * @param {boolean} [debug=false] - When true, logs debug information to stdout.
- * @param {'npm' | 'yarn'} [packageManager='yarn'] - Package manager to use for install.
+ * @param {Object} [options={}]
+ * @param {boolean} [options.cache=true] - When true, skips installation if checksums match.
+ * @param {boolean} [options.debug=false] - When true, logs debug information to stdout.
+ * @param {'npm' | 'yarn'} [options.pkgMgr='yarn'] - Package manager to use for install.
  * @returns {Promise<boolean>} `true` if installation ran, `false` if skipped due to cache.
  */
-async function setup(cache = true, debug = false, packageManager = 'yarn') {
+async function setup({ cache = true, debug = false, pkgMgr = 'yarn' } = {}) {
   const log = (...args) => debug && console.log(...args);
 
   log('setup: Starting setup');
@@ -280,7 +281,7 @@ async function setup(cache = true, debug = false, packageManager = 'yarn') {
   }
 
   // ensure yarn.lock exists for yarn add (npm does not use yarn.lock)
-  if (packageManager === 'yarn') {
+  if (pkgMgr === 'yarn') {
     const yarnLockPath = path.join(TEST_PROJECT_ROOT, 'yarn.lock');
     if (!(await fs.pathExists(yarnLockPath))) {
       await fs.writeFile(yarnLockPath, '');
@@ -288,7 +289,7 @@ async function setup(cache = true, debug = false, packageManager = 'yarn') {
   }
 
   // ensure package-lock.json exists for npm install
-  if (packageManager === 'npm') {
+  if (pkgMgr === 'npm') {
     const packageLockPath = path.join(TEST_PROJECT_ROOT, 'package-lock.json');
     if (!(await fs.pathExists(packageLockPath))) {
       await fs.writeFile(packageLockPath, '');
@@ -297,7 +298,7 @@ async function setup(cache = true, debug = false, packageManager = 'yarn') {
 
   log(cache ? 'Installing package...' : 'Cache disabled, forcing yarn install...');
 
-  if (packageManager === 'yarn') {
+  if (pkgMgr === 'yarn') {
     run('yarn', ['add', `${ESLINT_PACKAGE}@file:${PATHS.tgz}`], {
       cwd: TEST_PROJECT_ROOT,
       stdio: 'inherit',
