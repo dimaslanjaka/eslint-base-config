@@ -94,11 +94,15 @@ module.exports.default = module.exports;
 `
   );
 
-  cp.spawnSync('npm', ['exec', 'eslint', '--', '--fix', OUTPUT_FILE], {
-    stdio: 'inherit',
-    cwd: process.cwd(),
-    shell: process.platform === 'win32'
-  });
+  cp.spawnSync(
+    process.execPath,
+    [path.join(process.cwd(), 'node_modules', 'eslint', 'bin', 'eslint.js'), '--fix', OUTPUT_FILE],
+    {
+      stdio: 'inherit',
+      cwd: process.cwd(),
+      shell: process.platform === 'win32'
+    }
+  );
 
   if (isGitHook()) {
     cp.spawnSync('git', ['add', OUTPUT_FILE], {
