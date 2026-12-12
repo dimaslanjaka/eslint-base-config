@@ -2,8 +2,8 @@ import { beforeAll, describe, expect, jest, test } from '@jest/globals';
 import fs from 'fs-extra';
 import { fileURLToPath } from 'node:url';
 import path from 'upath';
-import { setup as setupModule, TEST_PROJECT_ROOT } from './setup.cjs';
-import { spawnSync } from 'node:child_process';
+import { setup as setupModule, TEST_PROJECT_ROOT, buildPackage } from './setup.cjs';
+import { spawnSync } from '../src/spawnSync.cjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 jest.setTimeout(120000);
@@ -11,6 +11,7 @@ jest.setTimeout(120000);
 describe('Validate tarball', () => {
   beforeAll(async () => {
     await setupModule({ cache: false });
+    await buildPackage(true);
   });
 
   test('should have a valid tarball', async () => {

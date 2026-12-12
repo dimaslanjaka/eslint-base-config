@@ -1,4 +1,4 @@
-const { spawnSync } = require('node:child_process');
+const { spawnSync } = require('../src/spawnSync.cjs');
 const fs = require('fs-extra');
 const path = require('upath');
 const nodeCrypto = require('node:crypto');

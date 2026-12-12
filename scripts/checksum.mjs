@@ -3,7 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import * as glob from 'glob';
-import * as cp from 'cross-spawn';
+import { spawnSync } from '../src/spawnSync.cjs';
 import pkg from '../package.json' with { type: 'json' };
 
 const OUTPUT_FILE = 'src/_auto_gen/checksum.cjs';
@@ -94,7 +94,7 @@ module.exports.default = module.exports;
 `
   );
 
-  cp.spawnSync(
+  spawnSync(
     process.execPath,
     [path.join(process.cwd(), 'node_modules', 'eslint', 'bin', 'eslint.js'), '--fix', OUTPUT_FILE],
     {
@@ -105,7 +105,7 @@ module.exports.default = module.exports;
   );
 
   if (isGitHook()) {
-    cp.spawnSync('git', ['add', OUTPUT_FILE], {
+    spawnSync('git', ['add', OUTPUT_FILE], {
       stdio: 'inherit',
       cwd: process.cwd(),
       shell: process.platform === 'win32'

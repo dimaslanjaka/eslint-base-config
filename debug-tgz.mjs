@@ -2,7 +2,7 @@ import fs from 'fs';
 import zlib from 'zlib';
 import tar from 'tar-stream';
 import path from 'path';
-import { spawnSync } from 'child_process';
+import { spawnSync } from './src/spawnSync.cjs';
 import { fileURLToPath } from 'url';
 
 const __filename = fileURLToPath(import.meta.url);

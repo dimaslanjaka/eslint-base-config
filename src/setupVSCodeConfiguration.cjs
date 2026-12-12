@@ -1,6 +1,6 @@
 const fs = require('fs-extra');
 const path = require('upath');
-const { spawnSync } = require('child_process');
+const { spawnSync } = require('./spawnSync.cjs');
 const createDeduplicatingArrayMerger = require('./createDeduplicatingArrayMerger.cjs');
 
 async function importRuntimeDependencies() {
@@ -69,9 +69,8 @@ async function setupVSCodeConfiguration(projectRoot = process.cwd()) {
     console.log(`Copied .vscode/settings.json to the ${projectRoot} project.`);
 
     try {
-      spawnSync('npm', ['exec', 'prettier', '--', '-w', projectSettingsPath], {
-        stdio: 'inherit',
-        cwd: process.cwd(),
+      spawnSync('prettier', ['-w', projectSettingsPath], {
+        stdio: 'ignore',
         shell: process.platform === 'win32'
       });
     } catch {
@@ -117,9 +116,8 @@ async function setupVSCodeConfiguration(projectRoot = process.cwd()) {
   fs.writeFileSync(projectSettingsPath, JSON.stringify(mergedSettings, null, 2));
 
   try {
-    spawnSync('npm', ['exec', 'prettier', '--', '-w', projectSettingsPath], {
-      stdio: 'inherit',
-      cwd: process.cwd(),
+    spawnSync('prettier', ['-w', projectSettingsPath], {
+      stdio: 'ignore',
       shell: process.platform === 'win32'
     });
   } catch {
