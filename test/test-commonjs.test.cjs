@@ -17,8 +17,9 @@ describe('eslint base config integration', () => {
   });
 
   afterAll(() => {
-    // Cleanup generated files
-    fs.removeSync(eslintConfigPath);
+    fs.rmSync(eslintConfigPath, { force: true });
+    fs.rmSync(uglyJsPath, { force: true });
+    fs.rmSync(setupModule.TEST_PROJECT_ROOT, { recursive: true, force: true });
   });
 
   beforeEach(() => {
