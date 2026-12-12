@@ -1,14 +1,74 @@
 const { spawnSync } = require('node:child_process');
 const fs = require('fs-extra');
 const path = require('upath');
+const nodeCrypto = require('node:crypto');
+const glob = require('glob');
 const { getChecksum } = require('sbg-utility');
 
 const isWin = process.platform === 'win32';
+
+function sha256File(filePath) {
+  const hash = nodeCrypto.createHash('sha256');
+  const fd = fs.openSync(filePath, 'r');
+  try {
+    const buffer = Buffer.allocUnsafe(1024 * 1024);
+    let bytesRead = 0;
+    while ((bytesRead = fs.readSync(fd, buffer, 0, buffer.length, null)) > 0) {
+      hash.update(buffer.subarray(0, bytesRead));
+    }
+  } finally {
+    fs.closeSync(fd);
+  }
+  return hash.digest('hex');
+}
+
+function collectChecksumFiles() {
+  const files = new Set();
+  try {
+    const pkgJson = require('../package.json');
+    if (Array.isArray(pkgJson.files)) {
+      for (const pattern of pkgJson.files) {
+        for (const match of glob.globSync(pattern, { nodir: false })) {
+          const stat = fs.existsSync(match) && fs.statSync(match);
+          if (!stat) continue;
+          if (stat.isFile()) files.add(match);
+          else if (stat.isDirectory()) {
+            for (const f of glob.globSync(`${match}/**/*`, { nodir: true })) {
+              files.add(f);
+            }
+          }
+        }
+      }
+    }
+  } catch {
+    // ignore
+  }
+  return [...files];
+}
+
+function computeCurrentChecksum() {
+  const files = collectChecksumFiles();
+  if (files.length === 0) return '';
+  const lines = files.map((f) => `${sha256File(f)}  ${f}`).sort();
+  return nodeCrypto.createHash('sha256').update(lines.join('\n')).digest('hex');
+}
+
+function readStoredChecksum() {
+  try {
+    const content = fs.readFileSync(CHECKSUM_FILE, 'utf8');
+    const match = content.match(/const hash = ['"]([^'"]+)['"]/);
+    return match ? match[1] : '';
+  } catch {
+    return '';
+  }
+}
 
 const ESLINT_PACKAGE = '@dimaslanjaka/eslint-base-config';
 const PROJECT_ROOT = path.join(__dirname, '..');
 const TEST_PROJECT_ROOT = path.join(PROJECT_ROOT, 'test', 'test-project');
 const fixturesDir = path.join(TEST_PROJECT_ROOT, 'fixtures');
+
+const CHECKSUM_FILE = path.join(PROJECT_ROOT, 'src', '_auto_gen', 'checksum.cjs');
 
 // Ensure the test project root directory exists
 fs.ensureDirSync(TEST_PROJECT_ROOT);
@@ -263,10 +323,22 @@ async function setup(cache = true, debug = false, packageManager = 'yarn') {
 
 /**
  * Build the package and create a packed tarball in the project root.
- * Throws if any build or pack command fails.
+ * When cache is true, compares the current source-file checksum
+ * against the last generated hash in src/_auto_gen/checksum.cjs and skips
+ * build+pack if they match.
+ * @param {boolean} [cache=false] - When true, skips rebuild if checksum is unchanged.
  * @returns {void}
  */
-function buildPackage() {
+function buildPackage(cache = false) {
+  if (cache) {
+    const storedHash = readStoredChecksum();
+    const currentHash = computeCurrentChecksum();
+    if (storedHash && storedHash === currentHash) {
+      console.log('build: checksum unchanged, skipping build and pack');
+      return;
+    }
+  }
+
   run('yarn', ['run', 'build'], {
     cwd: PROJECT_ROOT,
     stdio: 'inherit',
