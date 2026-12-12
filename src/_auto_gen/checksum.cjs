@@ -1,4 +1,4 @@
-const hash = '038069dbb0637861ac71f385cce1e3d081f88749b0906fab4d1289c35da5a672';
+const hash = '26f23f8c88bebfb67544e5eede319dced33b2eec0bb3a08167c60f515ec82168';
 
 module.exports = hash;
 module.exports = { hash };

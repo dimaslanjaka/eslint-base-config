@@ -11,7 +11,7 @@ describe('eslint base config integration', () => {
   let uglyJsPath;
 
   beforeAll(async () => {
-    await setupModule.buildPackage();
+    await setupModule.buildPackage(true);
     await setupModule.setup(true, true);
     eslintConfigPath = setupModule.generateCjsConfig();
   });
