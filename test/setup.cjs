@@ -216,9 +216,10 @@ function writeUglyCodes(srcFilename = 'ugly', destExt = 'js') {
  * @param {boolean} [options.cache=true] - When true, skips installation if checksums match.
  * @param {boolean} [options.debug=false] - When true, logs debug information to stdout.
  * @param {'npm' | 'yarn'} [options.pkgMgr='yarn'] - Package manager to use for install.
+ * @param {'esm' | 'cjs'} [options.pkgType='cjs'] - Package type for the test project's package.json.
  * @returns {Promise<boolean>} `true` if installation ran, `false` if skipped due to cache.
  */
-async function setup({ cache = true, debug = false, pkgMgr = 'yarn' } = {}) {
+async function setup({ cache = true, debug = false, pkgMgr = 'yarn', pkgType = 'cjs' } = {}) {
   const log = (...args) => debug && console.log(...args);
 
   log('setup: Starting setup');
@@ -272,6 +273,7 @@ async function setup({ cache = true, debug = false, pkgMgr = 'yarn' } = {}) {
         private: true,
         name: 'test-project',
         version: '1.0.0',
+        ...(pkgType === 'esm' ? { type: 'module' } : {}),
         devDependencies: {
           [ESLINT_PACKAGE]: `file:${PATHS.tgz}`
         }
