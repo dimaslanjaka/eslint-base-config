@@ -186,7 +186,7 @@ function runEslint(file, argsOrOptions = [], options = {}) {
   }
   eslintArgs.push(...args, file);
 
-  return run('eslint', [...eslintArgs], { ...opts, throws: false });
+  return run('eslint', [...eslintArgs], { cwd: TEST_PROJECT_ROOT, ...opts, throws: false });
 }
 
 /**
