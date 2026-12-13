@@ -1,144 +1,88 @@
 import { beforeAll, describe, expect, jest, test } from '@jest/globals';
 import fs from 'fs-extra';
 import { parse } from 'jsonc-parser';
-import https from 'node:https';
-import { pipeline } from 'node:stream/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'upath';
-import { setup, buildPackage, run } from './setup.cjs';
+import { setup, buildPackage, run, TEST_PROJECT_ROOT } from './setup.cjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
-async function downloadFile(url, destination) {
-  await fs.ensureDir(path.dirname(destination));
+const SETTINGS_URL =
+  'https://raw.githubusercontent.com/dimaslanjaka/php-proxy-hunter/refs/heads/master/.vscode/settings.json';
+const packageDir = path.join(TEST_PROJECT_ROOT, 'node_modules', '@dimaslanjaka', 'eslint-base-config');
+const testSettingsPath = path.join(TEST_PROJECT_ROOT, '.vscode', 'settings.json');
+const moduleSettingsPath = path.join(__dirname, '..', '.vscode', 'settings.json');
 
-  return new Promise((resolve, reject) => {
-    https
-      .get(url, (response) => {
-        // Handle redirect
-        if (response.statusCode >= 300 && response.statusCode < 400 && response.headers.location) {
-          return downloadFile(response.headers.location, destination).then(resolve).catch(reject);
-        }
+const readJsonc = (file) => parse(fs.readFileSync(file, 'utf8'));
 
-        if (response.statusCode !== 200) {
-          reject(new Error(`Download failed: ${response.statusCode}`));
-          return;
-        }
+function findDuplicates(value, location = 'root') {
+  if (!value || typeof value !== 'object') return [];
+  const nested = Object.entries(value).flatMap(([key, child]) => findDuplicates(child, `${location}.${key}`));
+  if (!Array.isArray(value)) return nested;
+  const items = value.map((item) => JSON.stringify(item));
+  const own = items.filter((item, i) => items.indexOf(item) !== i).map((item) => `${location}: ${item}`);
+  return [...own, ...nested];
+}
 
-        const fileStream = fs.createWriteStream(destination);
-
-        pipeline(response, fileStream).then(resolve).catch(reject);
-      })
-      .on('error', reject);
+async function runPostinstall() {
+  fs.rmSync(path.join(packageDir, '.postinstall-run'), { recursive: true, force: true });
+  const result = await run('node', [path.join(packageDir, 'postinstall.cjs')], {
+    cwd: TEST_PROJECT_ROOT,
+    env: { ...process.env, INIT_CWD: TEST_PROJECT_ROOT },
+    stdio: 'inherit'
   });
+  expect(result.status).toBe(0);
 }
 
-function findDuplicatesDeep(value, path = 'root', seen = new Map(), duplicates = []) {
-  if (Array.isArray(value)) {
-    const local = new Set();
-
-    for (let i = 0; i < value.length; i++) {
-      const item = value[i];
-
-      if (item && typeof item === 'object') {
-        findDuplicatesDeep(item, `${path}[${i}]`, seen, duplicates);
-      } else {
-        if (local.has(item)) {
-          duplicates.push({ path: `${path}[${i}]`, value: item });
-        }
-        local.add(item);
-      }
-    }
-
-    return duplicates;
-  }
-
-  if (value && typeof value === 'object') {
-    for (const [k, v] of Object.entries(value)) {
-      findDuplicatesDeep(v, `${path}.${k}`, seen, duplicates);
-    }
-  }
-
-  return duplicates;
-}
-
-expect.extend({
-  toHaveNoDeepArrayDuplicates(received) {
-    const duplicates = findDuplicatesDeep(received);
-
-    if (duplicates.length > 0) {
-      return {
-        pass: false,
-        message: () =>
-          `Found duplicate values in nested arrays:\n` + duplicates.map((d) => `- at ${d.path}: ${d.value}`).join('\n')
-      };
-    }
-
-    return {
-      pass: true,
-      message: () => 'No duplicates found in nested arrays'
-    };
-  }
-});
-
-describe('eslint base config integration', () => {
+describe('eslint base config vscode settings', () => {
   jest.setTimeout(300000);
 
+  let original;
+
   beforeAll(async () => {
-    buildPackage();
+    await buildPackage();
+    await setup({ cache: false, debug: true, pkgType: 'esm' });
 
-    // Download the .vscode/settings.json to test project
-    const url =
-      'https://raw.githubusercontent.com/dimaslanjaka/php-proxy-hunter/refs/heads/master/.vscode/settings.json';
-    const localPath = path.join(__dirname, '.vscode', 'settings.json');
-    await downloadFile(url, localPath);
+    // Write after setup so setup cannot overwrite it
+    const response = await fetch(SETTINGS_URL);
+    if (!response.ok) throw new Error(`Download failed: ${response.status}`);
+    original = { ...parse(await response.text()), 'test.userKey': ['keep-me'] };
+    fs.outputJsonSync(testSettingsPath, original, { spaces: 2 });
 
-    // Run the setup to generate the project structure and files
-    await setup({ cache: false });
+    await runPostinstall();
   });
 
-  test('test project vscode settings should be merged with module settings', async () => {
-    const postInstallIndicator = path.join(
-      __dirname,
-      'node_modules',
-      '@dimaslanjaka',
-      'eslint-base-config',
-      '.postinstall-run'
-    );
-    if (fs.existsSync(postInstallIndicator)) {
-      fs.rmSync(postInstallIndicator, { recursive: true, force: true });
+  test('keeps user settings', () => {
+    const merged = readJsonc(testSettingsPath);
+    for (const key of Object.keys(original)) {
+      expect(merged).toHaveProperty([key]);
     }
-    expect(fs.existsSync(postInstallIndicator)).toBe(false);
+    expect(merged['test.userKey']).toEqual(['keep-me']);
+  });
 
-    const postinstallPath = path.join(
-      __dirname,
-      'node_modules',
-      '@dimaslanjaka',
-      'eslint-base-config',
-      'postinstall.cjs'
-    );
-    run('node', [postinstallPath], { stdio: 'inherit' });
+  test('adds module settings', () => {
+    const merged = readJsonc(testSettingsPath);
+    const moduleSettings = readJsonc(moduleSettingsPath);
 
-    const projectSettingsPath = path.join(__dirname, '..', '.vscode', 'settings.json');
-    const projectSettings = await fs.readFile(projectSettingsPath, 'utf8');
-    const parsedProjectSettings = parse(projectSettings);
+    for (const key of ['terminal.integrated.env.linux', 'terminal.integrated.env.windows']) {
+      expect(moduleSettings[key]).toBeDefined();
+      expect(merged[key]).toEqual(expect.objectContaining(moduleSettings[key]));
+    }
+    const profile = 'terminal.integrated.defaultProfile.windows';
+    expect(moduleSettings[profile]).toBeDefined();
+    expect(merged[profile]).toBe(moduleSettings[profile]);
 
-    const testProjectSettingsPath = path.join(__dirname, '.vscode', 'settings.json');
-    const testProjectSettings = await fs.readFile(testProjectSettingsPath, 'utf8');
-    const parsedTestSettings = parse(testProjectSettings);
+    for (const key of ['eslint.debug', 'eslint.enable', 'eslint.useFlatConfig']) {
+      expect(merged[key]).toBe(true);
+    }
+  });
 
-    expect(parsedTestSettings).toHaveNoDeepArrayDuplicates();
-    expect(parsedTestSettings['terminal.integrated.env.linux']).toEqual(
-      expect.objectContaining(parsedProjectSettings['terminal.integrated.env.linux'] || {})
-    );
-    expect(parsedTestSettings['terminal.integrated.env.windows']).toEqual(
-      expect.objectContaining(parsedProjectSettings['terminal.integrated.env.windows'] || {})
-    );
-    expect(parsedTestSettings['terminal.integrated.defaultProfile.windows']).toBe(
-      parsedProjectSettings['terminal.integrated.defaultProfile.windows']
-    );
-    expect(parsedTestSettings['eslint.debug']).toBe(true);
-    expect(parsedTestSettings['eslint.enable']).toBe(true);
-    expect(parsedTestSettings['eslint.useFlatConfig']).toBe(true);
+  test('is idempotent and has no duplicates', async () => {
+    const first = readJsonc(testSettingsPath);
+    await runPostinstall();
+    const second = readJsonc(testSettingsPath);
+
+    expect(second).toEqual(first);
+    expect(findDuplicates(second)).toEqual([]);
   });
 });

@@ -89,6 +89,7 @@ async function setupVSCodeConfiguration(projectRoot = process.cwd()) {
   const keysToMerge = [
     'terminal.integrated.env.linux',
     'terminal.integrated.env.windows',
+    'terminal.integrated.defaultProfile.windows',
     'terminal.integrated.profiles.windows',
     'eslint.probe',
     'eslint.validate',
