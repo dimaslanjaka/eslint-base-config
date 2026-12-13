@@ -2,9 +2,13 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { fileURLToPath } from 'node:url';
 import * as glob from 'glob';
 import { spawnSync } from '../src/spawnSync.cjs';
 import pkg from '../package.json' with { type: 'json' };
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const OUTPUT_FILE = 'src/_auto_gen/checksum.cjs';
 
@@ -94,15 +98,16 @@ module.exports.default = module.exports;
 `
   );
 
-  spawnSync(
-    process.execPath,
-    [path.join(process.cwd(), 'node_modules', 'eslint', 'bin', 'eslint.js'), '--fix', OUTPUT_FILE],
-    {
-      stdio: 'inherit',
-      cwd: process.cwd(),
-      shell: process.platform === 'win32'
-    }
-  );
+  const eslintPath = [
+    path.join(__dirname, '..', 'node_modules', 'eslint', 'bin', 'eslint.js'),
+    path.join(process.cwd(), 'node_modules', 'eslint', 'bin', 'eslint.js')
+  ].filter((p) => fs.existsSync(p))[0];
+
+  spawnSync(process.execPath, [eslintPath, '--fix', OUTPUT_FILE], {
+    stdio: 'inherit',
+    cwd: process.cwd(),
+    shell: process.platform === 'win32'
+  });
 
   if (isGitHook()) {
     spawnSync('git', ['add', OUTPUT_FILE], {
