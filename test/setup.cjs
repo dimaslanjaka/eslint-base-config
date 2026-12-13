@@ -174,19 +174,23 @@ function runEslint(file, argsOrOptions = [], options = {}) {
   const args = isArgsArray ? argsOrOptions : [];
   const opts = isArgsArray ? options : argsOrOptions;
   const eslintArgs = [];
-  if (!args.includes('--config')) {
-    const configPath = [
-      path.join(TEST_PROJECT_ROOT, 'eslint.config.cjs'),
-      path.join(TEST_PROJECT_ROOT, 'eslint.config.mjs'),
-      path.join(TEST_PROJECT_ROOT, 'eslint.config.js')
-    ].find(fs.existsSync);
-    if (configPath && fs.existsSync(configPath)) {
-      eslintArgs.push('--config', configPath);
+
+  const hasConfig = args.some((arg) => arg === '-c' || arg === '--config' || arg.startsWith('--config='));
+
+  if (!hasConfig) {
+    const candidates = ['eslint.config.cjs', 'eslint.config.mjs', 'eslint.config.js']
+      .map((name) => path.join(TEST_PROJECT_ROOT, name))
+      .filter((candidate) => fs.existsSync(candidate));
+
+    if (candidates.length !== 1) {
+      throw new Error(`Expected one ESLint config, found ${candidates.length}: ${candidates.join(', ')}`);
     }
+    eslintArgs.push('--config', candidates[0]);
   }
+
   eslintArgs.push(...args, file);
 
-  return run('eslint', [...eslintArgs], { cwd: TEST_PROJECT_ROOT, ...opts, throws: false });
+  return run('eslint', eslintArgs, { cwd: TEST_PROJECT_ROOT, ...opts, throws: false });
 }
 
 /**
@@ -222,7 +226,10 @@ function writeUglyCodes(srcFilename = 'ugly', destExt = 'js') {
 async function setup({ cache = true, debug = false, pkgMgr = 'yarn', pkgType = 'cjs' } = {}) {
   const log = (...args) => debug && console.log(...args);
 
-  log('setup: Starting setup');
+  // Ensure the test project root directory exists
+  fs.ensureDirSync(TEST_PROJECT_ROOT);
+
+  log(`setup: Starting setup (cache=${cache}, pkgMgr=${pkgMgr}, pkgType=${pkgType})`);
 
   if (!(await fs.pathExists(PATHS.tgz))) {
     throw new Error(`TGZ file not found: ${PATHS.tgz}`);
