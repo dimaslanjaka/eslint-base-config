@@ -17,7 +17,7 @@ describe('eslint base config integration', () => {
   beforeAll(async () => {
     fs.rmSync(setupModule.TEST_PROJECT_ROOT, { recursive: true, force: true });
     await setupModule.buildPackage(true);
-    await setupModule.setup({ cache: true, debug: true, pkgType: 'esm' });
+    await setupModule.setup({ cache: false, debug: true, pkgType: 'esm' });
     eslintConfigPath = setupModule.generateEsmConfig();
   });
 
@@ -25,7 +25,6 @@ describe('eslint base config integration', () => {
     // Cleanup generated files
     fs.rmSync(eslintConfigPath, { force: true });
     fs.rmSync(uglyJsPath, { force: true });
-    fs.rmSync(setupModule.TEST_PROJECT_ROOT, { recursive: true, force: true });
   });
 
   beforeEach(() => {

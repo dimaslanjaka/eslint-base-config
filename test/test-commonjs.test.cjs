@@ -13,7 +13,7 @@ describe('eslint base config integration', () => {
   beforeAll(async () => {
     fs.rmSync(setupModule.TEST_PROJECT_ROOT, { recursive: true, force: true });
     await setupModule.buildPackage(true);
-    await setupModule.setup({ cache: true, debug: true });
+    await setupModule.setup({ cache: false, debug: true });
     eslintConfigPath = setupModule.generateCjsConfig();
   });
 
