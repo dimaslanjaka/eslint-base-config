@@ -40,6 +40,7 @@ config_*/
 *test*.log
 test-*.txt
 test/test-project/
+.codebase-memory/
 
 # =========================
 # Docs
